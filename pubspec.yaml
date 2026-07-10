@@ -1,0 +1,69 @@
+name: file_manager_plus
+description: A powerful and feature-rich file manager for Android devices.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+  flutter: ">=3.10.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^2.4.9
+  riverpod_annotation: ^2.3.3
+
+  # File system
+  path_provider: ^2.1.2
+  permission_handler: ^11.3.0
+  device_info_plus: ^10.1.0
+  #  file_picker: ^11.0.2
+
+  # Storage info
+  disk_space_plus:
+  storage_info:
+
+  # Media
+  photo_manager: ^3.3.0
+  just_audio: ^0.9.36
+  video_player: ^2.8.3
+  chewie: ^1.7.4
+  cached_network_image: ^3.3.1
+  flutter_image_compress: ^2.2.0
+
+  # Icons & UI
+  flutter_svg: ^2.0.9
+  shimmer: ^3.0.0
+  percent_indicator: ^4.2.3
+  intl: ^0.20.3
+
+  # Utils
+  #  share_plus: ^7.2.2
+  open_file: ^3.3.2
+  archive: ^3.4.10
+  path: ^1.9.0
+  mime: ^1.0.5
+  shared_preferences: ^2.2.2
+  collection: ^1.18.0
+  ftp_server: ^2.0.0
+  network_info_plus:
+  ftpconnect:
+#  ssh2: ^2.2.3
+#  open_file_plus: ^3.4.1+1
+  audioplayers: ^6.8.1
+  google_sign_in: ^7.2.0
+#  device_apps:
+  installed_apps:
+  dartssh2: ^2.22.0
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+  build_runner: ^2.4.8
+  riverpod_generator: ^2.3.9
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/icons/
+    - assets/images/
