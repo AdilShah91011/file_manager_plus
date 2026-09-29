@@ -11,8 +11,8 @@ class FileItem {
   final int size;
   final DateTime modified;
   final FileItemType type;
-  final int itemCount; // for directories
-  final String? previewPath; // sample file path used for folder thumbnails
+  final int itemCount;
+  final String? previewPath;
 
   const FileItem({
     required this.path,

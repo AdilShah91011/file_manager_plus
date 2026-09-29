@@ -1,6 +1,6 @@
 import 'dart:io';
 import 'package:ftpconnect/ftpconnect.dart';
-import 'package:dartssh2/dartssh2.dart'; // Naya package
+import 'package:dartssh2/dartssh2.dart';
 import '../../data/models/remote_location.dart';
 
 class RemoteNetworkService {
@@ -14,15 +14,17 @@ class RemoteNetworkService {
     try {
       switch (type) {
         case RemoteType.ftp:
-        // Aapka existing FTP logic
+        // Basic constructor: sirf wahi parameters jo library support karti hai
           FTPConnect ftpConnect = FTPConnect(
             host,
-            port: port == 0 ? 21 : port,
-            user: username.isEmpty ? 'anonymous' : username,
+            port: port == 0 ? 2221 : port,
+            user: username.isEmpty ? 'admin' : username,
             pass: password,
-            timeout: 5,
+            timeout: 10,
           );
+
           bool clientConnect = await ftpConnect.connect();
+
           if (clientConnect) {
             await ftpConnect.disconnect();
             return true;
@@ -39,13 +41,10 @@ class RemoteNetworkService {
           final client = SSHClient(
             socket,
             username: username,
-            onPasswordRequest: () => password, // Password yahin pass hoga
+            onPasswordRequest: () => password,
           );
 
-          // authenticated Future<void> hai — agar auth fail hua toh yeh throw karega,
-          // jo bahar wale catch(e) block mein pakda jayega
           await client.authenticated;
-
           client.close();
           return true;
 

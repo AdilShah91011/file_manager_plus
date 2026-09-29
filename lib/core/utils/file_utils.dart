@@ -7,7 +7,6 @@ import '../constants/app_constants.dart';
 class FileUtils {
   FileUtils._();
 
-  // ─── Size formatting ────────────────────────────────────────────────────────
   static String formatBytes(int bytes, {int decimals = 1}) {
     if (bytes <= 0) return '0 B';
     const suffixes = ['B', 'KB', 'MB', 'GB', 'TB'];
@@ -32,7 +31,6 @@ class FileUtils {
     return '${size.toStringAsFixed(1)} ${suffixes[i]}';
   }
 
-  // ─── Date formatting ────────────────────────────────────────────────────────
   static String formatDate(DateTime date) {
     final now = DateTime.now();
     final diff = now.difference(date);
@@ -52,8 +50,6 @@ class FileUtils {
     }
     return DateFormat('MMMM d, yyyy').format(date);
   }
-
-  // ─── Extension helpers ──────────────────────────────────────────────────────
   static String getExtension(String path) {
     return p.extension(path).replaceFirst('.', '').toLowerCase();
   }
@@ -90,7 +86,6 @@ class FileUtils {
     return lookupMimeType(path) ?? 'application/octet-stream';
   }
 
-  // ─── Directory helpers ──────────────────────────────────────────────────────
   static Future<int> countItems(Directory dir) async {
     try {
       int count = 0;
@@ -132,7 +127,6 @@ class FileUtils {
           : entities.where((e) => !isHidden(e)).toList();
 
       filtered.sort((a, b) {
-        // Directories first
         final aIsDir = a is Directory;
         final bIsDir = b is Directory;
         if (aIsDir && !bIsDir) return -1;

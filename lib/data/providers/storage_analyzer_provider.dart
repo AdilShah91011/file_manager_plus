@@ -35,7 +35,7 @@ class StorageBreakdown {
   });
 }
 
-// 🌟 Real Async Real-time Engine Provider
+//  Real Async Real-time Engine Provider
 final realStorageAnalysisProvider = FutureProvider<StorageBreakdown>((ref) async {
   // Trackers counters inside loop byte sizes
   int imgBytes = 0, vidBytes = 0, audBytes = 0, docBytes = 0, zipBytes = 0, otherBytes = 0;
@@ -46,13 +46,13 @@ final realStorageAnalysisProvider = FutureProvider<StorageBreakdown>((ref) async
   try {
     final rootDir = Directory('/storage/emulated/0');
     if (await rootDir.exists()) {
-      // 🌟 Step 1: Pehle root directories uthayein bina recursive ke
+      //  Step 1: Pehle root directories uthayein bina recursive ke
       final List<FileSystemEntity> topLevelEntities = rootDir.listSync(recursive: false);
 
       for (var topEntity in topLevelEntities) {
         final topPath = topEntity.path.toLowerCase();
 
-        // 🌟 Pure 'Android/data' ya 'Android/obb' system structural restrictions ko direct drop karein
+        //  Pure 'Android/data' ya 'Android/obb' system structural restrictions ko direct drop karein
         if (topPath.endsWith('/android')) continue;
 
         // Step 2: Baqi safe folders ke andar deep recursive file mapping chalaein
@@ -128,7 +128,7 @@ final realStorageAnalysisProvider = FutureProvider<StorageBreakdown>((ref) async
   int totalLargeBytes = largeFilesFound.fold(0, (sum, item) => sum + item.lengthSync());
   int totalDuplicateBytes = duplicatesFound.fold(0, (sum, item) => sum + item.lengthSync());
 
-  // 🌟 Calculate exact values dynamically based on items scan sum
+  //  Calculate exact values dynamically based on items scan sum
   int scannedTotalBytes = imgBytes + vidBytes + audBytes + docBytes + zipBytes + otherBytes;
   double scannedUsedGB = scannedTotalBytes / (1024 * 1024 * 1024);
 
@@ -142,7 +142,7 @@ final realStorageAnalysisProvider = FutureProvider<StorageBreakdown>((ref) async
     imagesSizeGB: imgBytes / (1024 * 1024 * 1024),
     videoSizeGB: vidBytes / (1024 * 1024 * 1024),
     audioSizeGB: audBytes / (1024 * 1024 * 1024),
-    docSizeGB: docBytes / (1024 * 1024 * 1024), // 🌟 MB se GB mein transform taaki calculation match ho
+    docSizeGB: docBytes / (1024 * 1024 * 1024), //  MB se GB mein transform taaki calculation match ho
     archiveSizeGB: zipBytes / (1024 * 1024 * 1024),
     othersSizeGB: otherBytes / (1024 * 1024 * 1024),
     largeFilesTotalGB: totalLargeBytes / (1024 * 1024 * 1024),

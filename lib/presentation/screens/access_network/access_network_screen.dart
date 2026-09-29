@@ -18,84 +18,68 @@ class _AccessNetworkScreenState extends State<AccessNetworkScreen> {
   bool _randomPassword = true;
   bool _showHidden = false;
   bool _serviceRunning = false;
-  bool _isStarting = false; // Loader state jab port dhoonda ja raha ho
+  bool _isStarting = false;
 
   String? _serviceUrl;
   String? _serviceUser;
   String? _servicePass;
 
-  // 🌟 Actual Active FTP Server Instance Holder
   FtpServer? _ftpServer;
   final NetworkInfo _networkInfo = NetworkInfo();
 
   @override
   void dispose() {
-    // Agar screen close ho toh server safe close ho jaye back-end par.
-    // IMPORTANT: dispose() ke andar setState kabhi mat karo — widget already
-    // destroy ho raha hota hai, isliye seedha engine hi stop karo, UI update nahi.
+
     _ftpServer?.stop();
     _ftpServer = null;
     super.dispose();
   }
 
-  // 🔍 Port availability check karke pehla free port dhoondo
-  // Ye SocketException "shared flag" wali error se bachata hai jo tab aati hai
-  // jab purana socket OS level par abhi bhi bind hai
+
   Future<int> _findAvailablePort(int preferredPort, {int attempts = 20}) async {
     for (int i = 0; i < attempts; i++) {
       final int port = preferredPort + i;
       try {
         final testSocket = await ServerSocket.bind(InternetAddress.anyIPv4, port);
         await testSocket.close();
-        return port; // Ye port free mila
+        return port;
       } catch (_) {
-        continue; // Busy hai, agla try karo
+        continue;
       }
     }
-    // Sab busy the — original port hi return karo, aage jaake proper error dikh jayega
     return preferredPort;
   }
 
-  // 🚀 Server Start Logic
   Future<void> _startService() async {
     if (!mounted) return;
-    setState(() => _isStarting = true); // Loader state feedback
+    setState(() => _isStarting = true);
 
     try {
-      // 1. Live Device Wi-Fi IP fetch karein
-      // ⏱️ Timeout lagaya kyunki agar Location permission missing ho (Android
-      // 10+ par WiFi IP fetch ke liye zaroori hai), ye call kabhi resolve
-      // nahi hota aur loader hamesha ke liye atka reh jaata hai.
+
       String? localIp;
       try {
         localIp = await _networkInfo
             .getWifiIP()
             .timeout(const Duration(seconds: 4));
       } catch (_) {
-        localIp = null; // Timeout ya permission error — fallback pe chalo
+        localIp = null;
       }
       if (localIp == null || localIp.isEmpty) {
-        // Fallback local addresses if off-grid
         localIp = "127.0.0.1";
       }
 
-      // Har await ke baad screen abhi bhi zinda hai ya nahi, check karo —
-      // agar user isi beech back chala gaya, aage ka kaam rok do, setState mat karo.
       if (!mounted) return;
 
-      // 2. Pehle free port dhoondo (stale/busy socket se bachne ke liye)
       final int customPort = await _findAvailablePort(2221)
           .timeout(const Duration(seconds: 6), onTimeout: () => 2221);
 
       if (!mounted) return;
 
       final String user = 'admin';
-      // User specific password configuration matching logic
       final String pass = _randomPassword
           ? (1000 + Random().nextInt(9000)).toString()
           : '12345';
 
-      // 3. Initialize FTP Server Engine targeting mobile core shared storage
       final ftpServer = FtpServer(
         customPort,
         username: user,
@@ -104,16 +88,10 @@ class _AccessNetworkScreenState extends State<AccessNetworkScreen> {
         serverType: ServerType.readAndWrite,
       );
 
-      // 4. Fire up the native dynamic background socket listener
-      // ⚠️ IMPORTANT: start() ka Future tab tak resolve nahi hota jab tak
-      // server chal raha ho (ye poora accept-loop return karta hai). Isliye
-      // startInBackground() use karo — ye turant return karta hai aur server
-      // background mein chalta rehta hai.
       await ftpServer.startInBackground();
 
       if (!mounted) {
-        // Screen ja chuki hai jab tak server start hua — turant band kar do,
-        // koi zombie server background mein na chalta rahe.
+
         ftpServer.stop();
         return;
       }
@@ -143,7 +121,6 @@ class _AccessNetworkScreenState extends State<AccessNetworkScreen> {
           ),
         );
       } else {
-        // Screen gayab hai — sirf engine cleanup karo, UI touch mat karo
         _ftpServer?.stop();
         _ftpServer = null;
       }
@@ -151,8 +128,6 @@ class _AccessNetworkScreenState extends State<AccessNetworkScreen> {
       if (mounted) setState(() => _isStarting = false);
     }
   }
-
-  // 🛑 Server Stop Action Handling
   void _stopService() {
     _stopFtpEngine();
     ScaffoldMessenger.of(context).showSnackBar(

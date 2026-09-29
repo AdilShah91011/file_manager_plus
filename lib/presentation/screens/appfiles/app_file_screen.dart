@@ -38,8 +38,6 @@ class ApkFileScreen extends ConsumerWidget {
   }
 }
 
-// ── 1st Tab: Installed Apps ──────────────────────────────────────────────────
-// Sirf screen ke 1st Tab (_InstalledAppsTab) ko isse replace karein:
 class _InstalledAppsTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -79,7 +77,6 @@ class _InstalledAppsTab extends ConsumerWidget {
     );
   }
 }
-// ── 2nd Tab: Downloaded APK Files ────────────────────────────────────────────
 class _DownloadedApksTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -106,11 +103,9 @@ class _DownloadedApksTab extends ConsumerWidget {
               trailing: IconButton(
                 icon: const Icon(Icons.more_vert, color: AppColors.textSecondary),
                 onPressed: () {
-                  // Custom dynamic settings panel open sheet standard handling structure
                 },
               ),
               onTap: () {
-                // Future Implementation: Open APK installer intent flow
               },
             );
           },

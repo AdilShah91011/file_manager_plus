@@ -3,9 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:installed_apps/installed_apps.dart';
 import 'package:installed_apps/app_info.dart';
 
-// 1. Fixed Provider for Installed Apps (No positional parameters expected)
 final installedAppsProvider = FutureProvider<List<AppInfo>>((ref) async {
-  // 🌟 Sirf 'withIcon' named parameter pass karein
   List<AppInfo> apps = await InstalledApps.getInstalledApps(
     withIcon: true,
   );
@@ -14,7 +12,6 @@ final installedAppsProvider = FutureProvider<List<AppInfo>>((ref) async {
   return apps;
 });
 
-// 2. Downloaded APKs Provider
 final downloadedApksProvider = FutureProvider<List<File>>((ref) async {
   final List<File> apkFiles = [];
   try {

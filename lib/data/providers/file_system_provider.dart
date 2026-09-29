@@ -34,12 +34,12 @@ final storageInfoProvider = FutureProvider<StorageInfo>((ref) async {
     }
   } catch (_) {}
   // Fallback: mock values
-  const total = 128 * 1024 * 1024 * 1024; // 128 GB
+  const total = 128 * 1024 * 1024 * 1024;
   final used = (total * 0.87).toInt();
-  return StorageInfo(totalBytes: total, usedBytes: used, freeBytes: total - used);
+  return StorageInfo(
+      totalBytes: total, usedBytes: used, freeBytes: total - used);
 });
 
-// ─── Directory listing ───────────────────────────────────────────────────────
 class BrowserState {
   final String currentPath;
   final List<String> breadcrumbs;
@@ -75,11 +75,11 @@ class BrowserState {
 class BrowserNotifier extends StateNotifier<BrowserState> {
   BrowserNotifier(String initialPath)
       : super(BrowserState(
-    currentPath: initialPath,
-    breadcrumbs: [initialPath],
-    items: [],
-    loading: true,
-  )) {
+          currentPath: initialPath,
+          breadcrumbs: [initialPath],
+          items: [],
+          loading: true,
+        )) {
     _loadDirectory(initialPath);
   }
 
@@ -88,7 +88,8 @@ class BrowserNotifier extends StateNotifier<BrowserState> {
     try {
       final dir = Directory(path);
       if (!await dir.exists()) {
-        state = state.copyWith(loading: false, error: 'Directory does not exist');
+        state =
+            state.copyWith(loading: false, error: 'Directory does not exist');
         return;
       }
 
@@ -117,6 +118,41 @@ class BrowserNotifier extends StateNotifier<BrowserState> {
     await _loadDirectory(path);
   }
 
+// Naya Provider: Flat list for direct grid view
+  final flatImagesProvider = FutureProvider<List<File>>((ref) async {
+    final List<File> allImages = [];
+    final exts =
+        AppConstants.imageExtensions.map((e) => e.toLowerCase()).toList();
+
+    try {
+      final rootDir = Directory('/storage/emulated/0');
+      if (!await rootDir.exists()) return [];
+
+      // Recursive search
+      await for (final entity in rootDir
+          .list(recursive: true, followLinks: false)
+          .handleError((_) {})) {
+        if (entity is File) {
+          final path = entity.path;
+          // System folder skip karein
+          if (path.contains('/Android/data') ||
+              path.contains('/Android/obb') ||
+              path.contains('/.')) {
+            continue;
+          }
+          final ext = FileUtils.getExtension(path).toLowerCase();
+          if (exts.contains(ext)) {
+            allImages.add(entity);
+          }
+        }
+      }
+    } catch (_) {}
+
+    // Nayi photos pehle dikhane ke liye sort karein
+    allImages
+        .sort((a, b) => b.lastModifiedSync().compareTo(a.lastModifiedSync()));
+    return allImages;
+  });
   Future<bool> goBack() async {
     final crumbs = List<String>.from(state.breadcrumbs);
     if (crumbs.length <= 1) return false;
@@ -155,11 +191,11 @@ class BrowserNotifier extends StateNotifier<BrowserState> {
   }
 }
 
-final browserProvider = StateNotifierProvider.family<BrowserNotifier, BrowserState, String>(
-      (ref, path) => BrowserNotifier(path),
+final browserProvider =
+    StateNotifierProvider.family<BrowserNotifier, BrowserState, String>(
+  (ref, path) => BrowserNotifier(path),
 );
 
-// ─── Permission ──────────────────────────────────────────────────────────────
 class StoragePermissionNotifier extends StateNotifier<AsyncValue<bool>> {
   StoragePermissionNotifier() : super(const AsyncValue.loading()) {
     checkOnly();
@@ -211,7 +247,8 @@ class StoragePermissionNotifier extends StateNotifier<AsyncValue<bool>> {
         }
         granted = status.isGranted;
         if (sdk >= 33) {
-          await [Permission.photos, Permission.videos, Permission.audio].request();
+          await [Permission.photos, Permission.videos, Permission.audio]
+              .request();
         }
       } else if (sdk >= 23) {
         final status = await Permission.storage.request();
@@ -245,11 +282,10 @@ class StoragePermissionNotifier extends StateNotifier<AsyncValue<bool>> {
 }
 
 final storagePermissionProvider =
-StateNotifierProvider<StoragePermissionNotifier, AsyncValue<bool>>(
-      (ref) => StoragePermissionNotifier(),
+    StateNotifierProvider<StoragePermissionNotifier, AsyncValue<bool>>(
+  (ref) => StoragePermissionNotifier(),
 );
 
-// ─── External storage root ───────────────────────────────────────────────────
 final externalStoragePathProvider = FutureProvider<String?>((ref) async {
   try {
     if (Platform.isAndroid) {
@@ -283,7 +319,8 @@ final videosProvider = FutureProvider<List<FileItem>>((ref) async {
 });
 
 final documentsProvider = FutureProvider<List<FileItem>>((ref) async {
-  return _findByCategory('/storage/emulated/0', AppConstants.documentExtensions);
+  return _findByCategory(
+      '/storage/emulated/0', AppConstants.documentExtensions);
 });
 
 final appsProvider = FutureProvider<List<FileItem>>((ref) async {
@@ -291,17 +328,21 @@ final appsProvider = FutureProvider<List<FileItem>>((ref) async {
 });
 
 final newFilesProvider = FutureProvider<List<FileItem>>((ref) async {
-  final cutoff = DateTime.now().subtract(const Duration(days: AppConstants.newFilesDays));
+  final cutoff =
+      DateTime.now().subtract(const Duration(days: AppConstants.newFilesDays));
   final files = <FileItem>[];
   try {
     final rootDir = Directory('/storage/emulated/0');
     if (await rootDir.exists()) {
-      await for (final entity in rootDir.list(recursive: true, followLinks: false).handleError((_) {
+      await for (final entity
+          in rootDir.list(recursive: true, followLinks: false).handleError((_) {
         // Restricted system folders ke individual files block exceptions ko skip karne ke liye
       })) {
         if (entity is File) {
           final path = entity.path;
-          if (path.contains('/Android/data') || path.contains('/Android/obb') || path.startsWith('.')) {
+          if (path.contains('/Android/data') ||
+              path.contains('/Android/obb') ||
+              path.startsWith('.')) {
             continue;
           }
           final stat = entity.statSync();
@@ -316,24 +357,23 @@ final newFilesProvider = FutureProvider<List<FileItem>>((ref) async {
   return files;
 });
 
-// ─── Universal Category File Scanner Function ────────────────────────────────
 Future<List<FileItem>> _findByCategory(String root, List<String> exts) async {
   final folders = <String, List<FileItem>>{};
-  // Extensions compare operations speed up karne ke liye lower-case list setup
   final lowerExts = exts.map((e) => e.toLowerCase()).toList();
 
   try {
     final rootDir = Directory(root);
     if (!await rootDir.exists()) return [];
 
-    await for (final entity in rootDir.list(recursive: true, followLinks: false).handleError((error) {
-      // Stream error pipeline catch mechanism takay pure sequence crash na ho
-    })) {
+    await for (final entity in rootDir
+        .list(recursive: true, followLinks: false)
+        .handleError((error) {})) {
       if (entity is File) {
         final path = entity.path;
 
-        // Android system dynamic application files bypass loop
-        if (path.contains('/Android/data') || path.contains('/Android/obb') || path.contains('/.')) {
+        if (path.contains('/Android/data') ||
+            path.contains('/Android/obb') ||
+            path.contains('/.')) {
           continue;
         }
 
@@ -373,7 +413,6 @@ Future<List<FileItem>> _findByCategory(String root, List<String> exts) async {
     ..sort((a, b) => a.name.compareTo(b.name));
 }
 
-// ─── Downloads folder real stats ─────────────────────────────────────────────
 class FolderStats {
   final int fileCount;
   final int totalBytes;
@@ -388,7 +427,8 @@ final downloadsStatsProvider = FutureProvider<FolderStats>((ref) async {
     }
     int count = 0;
     int bytes = 0;
-    await for (final entity in dir.list(recursive: true, followLinks: false).handleError((_){})) {
+    await for (final entity
+        in dir.list(recursive: true, followLinks: false).handleError((_) {})) {
       if (entity is File) {
         count++;
         try {

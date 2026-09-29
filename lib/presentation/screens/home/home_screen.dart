@@ -49,8 +49,7 @@ class HomeScreen extends ConsumerWidget {
           // ── Row 1: Main storage | Downloads | Storage Analysis ──────────
           _TopRow(storageAsync: storageAsync),
           const SizedBox(height: 16),
-          // ── Row 2: Images | Audio | Videos ──────────────────────────────
-// ── Row 2: Images | Audio | Videos ──────────────────────────────
+
           Row(
             children: [
               _CategoryCard(
@@ -58,6 +57,8 @@ class HomeScreen extends ConsumerWidget {
                 label: 'Images',
                 onTap: () => _push(context, const ImagesScreen()),
               ),
+              const SizedBox(width: 10),
+
               _CategoryCard(
                 icon: const Icon(Icons.music_note, color: AppColors.iconAudio, size: 38),
                 label: 'Audio',

@@ -10,6 +10,8 @@ import '../../../data/providers/settings_provider.dart';
 import '../../../data/models/file_item.dart';
 import '../../widgets/browser/breadcrumb_bar.dart';
 import '../../widgets/browser/file_list_tile.dart';
+import '../audio/audio_player_screen.dart';
+import '../images/image_viewer_screen.dart';
 import 'filter_sort_sheet.dart';
 
 class BrowserScreen extends ConsumerWidget {
@@ -190,7 +192,7 @@ class _FileList extends ConsumerWidget {
         itemCount: state.items.length,
         itemBuilder: (_, i) => FileGridTile(
           item: state.items[i],
-          onTap: () => _onItemTap(context, ref, state.items[i]),
+          onTap: () => _onItemTap(context, ref, state.items, i),
         ),
       );
     }
@@ -202,14 +204,17 @@ class _FileList extends ConsumerWidget {
         final item = state.items[i];
         return FileListTile(
           item: item,
-          onTap: () => _onItemTap(context, ref, item),
+          onTap: () => _onItemTap(context, ref, state.items, i),
           onLongPress: () => _showItemMenu(context, ref, item),
         );
       },
     );
   }
 
-  void _onItemTap(BuildContext context, WidgetRef ref, FileItem item) async {
+  void _onItemTap(
+      BuildContext context, WidgetRef ref, List<FileItem> siblings, int index) async {
+    final item = siblings[index];
+
     if (item.isDirectory) {
       // 📂 Directory navigation
       ref.read(historyProvider.notifier).push(item.path, item.name);
@@ -219,25 +224,59 @@ class _FileList extends ConsumerWidget {
           builder: (_) => BrowserScreen(path: item.path, title: item.name),
         ),
       );
-    } else {
-      // 📄 Open File (Audio, Image, Document, etc.)
-      try {
-        final result = await OpenFile.open(item.path);
+      return;
+    }
 
-        // Lowercase 'done' used here
-        if (result.type != ResultType.done) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Could not open file: ${result.message}'),
-              backgroundColor: Colors.redAccent,
-            ),
-          );
-        }
-      } catch (e) {
+    if (item.type == FileItemType.image) {
+      // 🖼️ Open images in our own in-app viewer, not a third-party gallery app
+      final images = siblings.where((f) => f.type == FileItemType.image).toList();
+      final startIndex = images.indexWhere((f) => f.path == item.path);
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ImageViewerScreen(
+            items: images,
+            initialIndex: startIndex < 0 ? 0 : startIndex,
+          ),
+        ),
+      );
+      return;
+    }
+
+    if (item.type == FileItemType.audio) {
+      // 🎵 Play audio in our own in-app player, not a third-party music app
+      final tracks = siblings.where((f) => f.type == FileItemType.audio).toList();
+      final startIndex = tracks.indexWhere((f) => f.path == item.path);
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => AudioPlayerScreen(
+            items: tracks,
+            initialIndex: startIndex < 0 ? 0 : startIndex,
+          ),
+        ),
+      );
+      return;
+    }
+
+    // 📄 Everything else (documents, video, archives, apk, etc.) still opens
+    // via the system/third-party handler as before.
+    try {
+      final result = await OpenFile.open(item.path);
+
+      // Lowercase 'done' used here
+      if (result.type != ResultType.done) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error playing/opening file: $e')),
+          SnackBar(
+            content: Text('Could not open file: ${result.message}'),
+            backgroundColor: Colors.redAccent,
+          ),
         );
       }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error playing/opening file: $e')),
+      );
     }
   }
   void _showItemMenu(BuildContext context, WidgetRef ref, FileItem item) {
